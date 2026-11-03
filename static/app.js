@@ -77,6 +77,7 @@ function clearBoard(){
     aiTxt.innerText = "";
 }
 function viewOnlyScreen(){
+    chessBoardGrid.style.pointerEvents = "none";
     chessPiecesGrid.style.visibility = "hidden";
     dropdownContainer.style.visibility = "hidden";
     kingdependBtns[0].parentElement.style.visibility = "hidden";
@@ -173,6 +174,7 @@ dropdownContainer.addEventListener("click", (event) => {
     if(button){
         if(!button.dataset.chessconfigId){
             clearBoard();
+            chessBoardGrid.style.pointerEvents = "auto";
             chessPiecesGrid.style.visibility = "visible";
             dropdownContainer.style.visibility = "hidden";
             checkTwoKings();
