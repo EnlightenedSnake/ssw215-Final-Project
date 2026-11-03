@@ -2,10 +2,10 @@ const chessBoardGrid = document.getElementsByClassName("chessboard-grid")[0],
           chessPiecesGrid = document.getElementsByClassName("chesspieces-grid")[0],
           dropdownBtn = document.getElementsByClassName("pastchessboarddorpbtn")[0],
           dropdownContainer = document.getElementsByClassName("dropdown-container")[0],
-          pastchessboards = document.getElementsByClassName("pastchessboards"),
           kingdependBtns = Array.from(document.getElementsByClassName("kingdependentbtns-container")[0].children),
           aiTxt = document.getElementsByClassName("airesponsetxt")[0],
     	typeNameMap = new Map([["white-pawn",[0,0]],["white-knight",[0,1]],["white-bishop",[0,2]],["white-rook",[0,3]],["white-queen",[0,4]],["white-king",[0,5]],["black-pawn",[1,0]],["black-knight",[1,1]],["black-bishop",[1,2]],["black-rook",[1,3]],["black-queen",[1,4]],["black-king",[1,5]]]);
+const pieceNames = ["white-pawn","white-knight","white-bishop","white-rook","white-queen","white-king","black-pawn","black-knight","black-bishop","black-rook","black-queen","black-king"];
 var chessboard = [[],[],[],[],[],[],[],[]],
         chesspieces= [[],[]],
         selectedPiece = "none",
@@ -68,12 +68,13 @@ function checkTwoKings(){
 function clearBoard(){
     chessboard.forEach(chessCol => {
         chessCol.forEach(square => {
+            if(square.classList.contains("nopiece")) return;
             square.classList.replace(square.classList[2], "nopiece");
         });
     });
     kings.set("white-king", [false,null]);
     kings.set("black-king", [false,null]);
-
+    aiTxt.innerText = "";
 }
 function viewOnlyScreen(){
     chessPiecesGrid.style.visibility = "hidden";
@@ -83,6 +84,7 @@ function viewOnlyScreen(){
 
 chessBoardGrid.addEventListener("click", (event) => {
     const chessSquare = event.target.closest(".chesssquare");
+    if(!chessSquare) return;
     if(selectedPiece != "none"){
         if(chessSquare.classList[2].slice(-4) == "king") kings.set(chessSquare.classList[2], [false,null]);
         if(selectedPiece.slice(-4) == "king"){
@@ -93,14 +95,13 @@ chessBoardGrid.addEventListener("click", (event) => {
         chessSquare.classList.replace(chessSquare.classList[2], selectedPiece);
         unselectPiece();
     }
-    console.log(chessSquare.id);
 });
 
 chessBoardGrid.addEventListener("contextmenu", (event) => {
     const chessSquare = event.target.closest(".chesssquare");
+    if(!chessSquare) return;
     event.preventDefault();
     if(chessSquare.classList[2] != "nopiece"){
-        console.log(chessSquare.classList[2]);
         selectPiece(chessSquare.classList);
     }
 });
@@ -108,6 +109,7 @@ chessBoardGrid.addEventListener("contextmenu", (event) => {
 chessBoardGrid.addEventListener("auxclick", (event) => {
     if(event.button != 1) return;
     const chessSquare = event.target.closest(".chesssquare");
+    if(!chessSquare) return;
     event.preventDefault();
     if(chessSquare.classList[2] != "nopiece"){
         if(chessSquare.classList[2].slice(-4) == "king") {
@@ -133,14 +135,28 @@ dropdownBtn.onclick = () => {
 
 kingdependBtns[0].onclick = () => {
     if(selectedColor != "none"){
-        let temp = document.createElement("button");
-        temp.className = "pastchessboards";
-        temp.innerText = "Chessboard #" + pastchessboards.length;
-        pastchessboards[0].insertAdjacentElement("afterend",temp);
-        viewOnlyScreen()
+        const chesspositions = pieceNames.map(pieceName =>
+            chessboard.flat().filter(square => square.classList.contains(pieceName)).map(square => square.id)
+        );
+        fetch("/api/chessboards", {
+            method: "POST",
+            headers: {"Content-Type": "application/json"},
+            body: JSON.stringify({chesspositions: chesspositions, airesponse: ""})
+        }).then(async response => {
+            if(!response.ok) throw new Error("Unable to create chess configuration");
+            const result = await response.json();
+            const temp = document.createElement("button");
+            temp.className = "pastchessboards";
+            temp.dataset.chessconfigId = result.id;
+            temp.innerText = "Chessboard #" + result.id;
+            dropdownContainer.appendChild(temp);
+            aiTxt.innerText = result.airesponse;
+            viewOnlyScreen();
+        }).catch(error => {
+            console.error(error);
+        });
         selectedColor.classList.toggle('selected', false);
         selectedColor = "none";
-        //ai button stuff 
     }
 }
 
@@ -152,11 +168,10 @@ for(let numColor = 1; numColor < 3; ++numColor){
     }
 }
 
-pastchessboards[0].parentElement.addEventListener("click", (event) => {
+dropdownContainer.addEventListener("click", (event) => {
     const button = event.target.closest(".pastchessboards");
-    console.log(button);
     if(button){
-        if(button == pastchessboards[0]){
+        if(!button.dataset.chessconfigId){
             clearBoard();
             chessPiecesGrid.style.visibility = "visible";
             dropdownContainer.style.visibility = "hidden";
@@ -164,8 +179,32 @@ pastchessboards[0].parentElement.addEventListener("click", (event) => {
             kingdependBtns[0].parentElement.style.visibility = "visible";
         } else {
             clearBoard();
-            //Get chessboard from database along with AI response and project it
-            viewOnlyScreen();
+            fetch("/api/pastchessboards")
+                .then(async response => {
+                    if(!response.ok) throw new Error("Unable to load chess configurations");
+                    return response.json();
+                })
+                .then(projects => {
+                    const project = projects.find(item => item.id == button.dataset.chessconfigId);
+                    if(!project) throw new Error("Chess configuration not found");
+                    project.chesspositions.forEach((squares, index) => {
+                        squares.forEach(squareId => {
+                            const square = chessboard.flat().find(candidate => candidate.id == squareId);
+                            if(square) {
+                                square.classList.replace(square.classList[2], pieceNames[index]);
+                                if(pieceNames[index].slice(-4) == "king") {
+                                    kings.set(pieceNames[index], [true, square]);
+                                }
+                            }
+                        });
+                    });
+                    aiTxt.innerText = project.airesponse;
+                    checkTwoKings();
+                    viewOnlyScreen();
+                })
+                .catch(error => {
+                    console.error(error);
+                });
         }
     }
 });
