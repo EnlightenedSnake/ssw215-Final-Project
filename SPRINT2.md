@@ -25,6 +25,16 @@
 - The route MUST append the new chessboard and AI response to chessboards.json before it returns.
 - The new chessconfig's id MUST be one higher than the largest id already in the file.
 
+- All chessconfig data MUST live in a SQLite database managed by Flask-SQLAlchemy. app.py MUST NOT read or write chessboards.json at runtime, except when seeding an empty database.
+- The Chessconfig model MUST declare id as the primary key, chesspositions as db.String(120) with nullable=False and unique=True, and likes as db.Integer with default=0.
+- The database MUST be created by db.create_all() inside an app.app_context() block when the server starts.
+- init_seed_data() MUST insert the projects from projects_seed.json only when the projects table is empty, so restarting the server never duplicates rows.
+- Any commit the database refuses MUST be followed by db.session.rollback(), and the route MUST return 400 with a JSON error rather than crashing.
+- There MUST be an Author model with id as the primary key and name as db.String(80) with nullable=False.
+- Project MUST have an author_id column that is a db.ForeignKey referencing the authors table, and MUST NOT allow a project without an author.
+- Author MUST declare a db.relationship to Project with backref="author", so that a project can reach its author as project.author.
+- init_seed_data() MUST create one author and attach every seeded project to it.
+
 ## 3. UI Content & Interface Contract
 - The page's orientation, sizes, and styling MUST remain untouched.
 - The pastchessboard dropdown menu MUST contain an button that reads "Create a new position!" which MUST always remain at the top of the menu.
