@@ -1,0 +1,41 @@
+# SSW 215 Final Project
+My final project for SSW 215, Fall 2026
+
+## Sprint 1
+### Project Recap 
+- My project is a chess application that allows a user to create a custom chess position and then ask AI what the best move is for a specific color along with the reasoning, along with viewing past chess positions that were already created. It follows the workflow: user creates chess position using placeable chess pieces -> User clicks "Ask AI What the Best move Is" button -> chess board configuration is sent to AI and AI outputs what the best move is and why -> Both the board position and the AI output get saved to backend database -> AI response is updated on user side.  
+### Workflow Demo Guide
+1. To choose which piece you want to place on the board just left click the piece in the bottom grid of chess pieces OR right click the piece if it is already on the chess board. Placing the piece involves just clicking on the chess square you want the selected piece to go. To remove a placed piece use your mouse's middle click.
+  - (Disclaimer: Two kings of the same color are not possible, so when a user tries to place a second king then the present king will be replaced; i.e if a user tries to place a second black king, the already present black king gets moved to the square the user clicked)
+2. After both kings are placed on the board, the "Ask AI What the Best Move Is" button becomes able to be clicked. However, the button only works when the user selects which color(Black or White) the user wants the AI to find the best move for. (i.e if the user wants to find the best move for White they would choose the "White" button).
+3. After clicking the Ask AI button only the chessboard and the AI response will be visible. This position and any other's that were created by the user are able to be viewed by clicking the "Look at past positions" button in the upper left, which will open a dropdown menu with all the past positions.
+4. To then create a new chess position (or clear the chess board) the user should select the "Create a new position!" dropdown option which will clear the board and let the user create another chess position.
+### AI Usage
+- I did not use AI to create any section of my code, but I did utilize googles AI when it came to figuring out if there was an preexisting method that I could use for certain sections. For example I was trying to figure out how I could make an event listener for the past chess positions buttons in the dropdown menu, due to that list being dynamically changing and since I needed the first button to have a separate function. The options I had for using a for loop that cycled through the the buttons with the class "pastchessboards", however that option wasn't functional with a dynamically changing list. So after a few different searches which didn't offer any good advice I looked up "how to iterate through a list of buttons that are dynamically changing in size repeatedly to allow for onclick events to pass for each button" and google AI gave me the idea to use an EventListener on the parent container of the buttons and then use the target.closest function to get the closest button element with that class name "pastchessboards". This idea was excellent and so I then used the same principal on the chessboard container since it was much more efficient my current code which iterated through every button and created event listeners for every single square of the chessboard. In that sense I utilized AI to assist me, however I can not produce every google search where I ended up using google AI's response. On reflection I think that I might want to utilize AI next sprint to see how it would code the Python and then compare it to my own code instead of fully creating my own code and possibility missing an more efficient approach or missed potential problem.
+## Sprint 2
+### Project Recap && API Surface
+- My projects workflow is as follows: user creates chess position using placeable chess pieces and choices what side's move it is -> User clicks "Ask AI What the Best move Is" button -> chess board configuration is sent to AI and AI outputs what the best move is and why -> Both the board position and the AI output get saved to SQLite database -> AI response is updated on user side.
+- My API Contract Table is as follows:
+
+| Endpoint | HTTP Verb | Status Code |
+| :--- | :--- | :--- |
+| / | GET | 200 OK -> "Chess configs have been received from database"<br>500 Internal Server Error -> "Error when retrieving chess configs" |
+| /api/chessboards | GET | 200 OK -> "Returns all saved chess configs ordered by ID"<br>500 Internal Server Error -> "Error when retrieving chess configs" |
+| /api/chessboards | POST | 201 Created -> "Created a chessconfig with next available ID"<br>400 Bad Request "Invalid request" -> "Inputted chessconfig data was unable to be parsed as JSON"<br>400 Bad Request "Invalid chess configuration" -> "Chess configuration was not properly formatted when sent"<br>400 Bad Request "Unable to create chess configuration" -> "SQLite database rejected commit attempt"<br>500 Internet Server Error -> "Error when retrieving chess configs" |
+
+Payload shape -> ChessConfig = { "id": #, "chesspositions": [[],[],[],[],[],[],[],[],[],[],[],[]], "airesponse": "..."}
+### Database Schema
+ChessConfig
+- "id" = db.Integer, PRIMARY_KEY, DEFAULT = 1
+- "chesspositions" = db.JSON, NULLABLE=FALSE
+- "airesponse" = db.Text, NULLABLE=FALSE
+### How to Run and Test
+1. Clone my repository using https://github.com/EnlightenedSnake/ssw215-Final-Project.git
+2. Install the latest version of python onto your computer.
+3. Use "py -m pip install flask" and "py -m pip install Flask-SQLAlchemy" in the terminal to install the dependencies.
+4. In the terminal type "py app.py" to start the backend server and then go to localhost:5000 server that appears in the terminal.
+5. You can now interact with the chess application, and if you want to see the JSON file for the database add "/api/chessboards" to the end of your localhost url.
+### AI Usage
+- My AI prompts to Copilot were "Implement the backend and data storage described in #SPRINT2.md by creating app.py and adjusting templates/index.html and static/app.js while keeping the UI the same. Follow every MUST and MUST NOT rule. Do not add anything the SPRINT2 does not ask for." to create the backend, then "#SPRINT2.md has new rules in sections 2, 3, and 4. Convert app.py from reading and writing a JSON file to using Flask-SQLAlchemy with SQLite, following every rule. Keep the page rendered by Jinja. Plain Flask, Flask-SQLAlchemy, and the standard library only." to convert into a relational database. Finally I used "#SPRINT2.md has new rules in section 2 and 4. Change app.py only to reflect those changes." to force Copilot to get rid of some redundant features that persisted through the second prompt.
+- While not a problem, the first issue I had was when I realized that the chessboards were still interactable when the users were viewing past chess configurations so I asked copilot what I should do to change it and at first it told me to disable every button but then it told me to turn the parent elements PointerEvents to none which is what I ended up using. Also after converting the backend to a relational database the python file still included a refresh function that updated the JSON file for every function, but at the same time also updated the SQLite database. Therefore, I prompted Copilot to change remove the redundent features and create a centralized variable that held the chess configs. Finally, I used Copilot to create the API Contract table but still found some errors that I needed to remove like it including status codes that didn't exist.
+- Persistence Reflection: I did not notice much change when shifting from the file-based database to the relational database. One thing I noticed was that when using JSON file based databases it is much easier to go in and edit the data through a text editor like Visual Studio Code, while SQLite's database would've required more effort. There weren't any problems that arose with the transition besides redundant elements persisting through, but that was due to the Agent's and not the transition.
