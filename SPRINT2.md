@@ -29,6 +29,7 @@
 - The database MUST be created by db.create_all() inside an app.app_context() block when the server starts.
 - init_seed_data() MUST insert the chessconfig from chessboards.json only when the chessconfig table is empty, so restarting the server never duplicates rows.
 - Any commit the database refuses MUST be followed by db.session.rollback(), and the route MUST return 400 with a JSON error rather than crashing.
+- there MUST NOT be a refresh_projects_db() function, instead there MUST be a all_chessconfigs() def function to centralize collection queries 
 
 ## 3. UI Content & Interface Contract
 - The page's orientation, sizes, and styling MUST remain untouched.
@@ -47,11 +48,9 @@
 - Adding a chessconfig MUST both work exactly as it did previously, writing to the database instead of to a file.
 
 ## 4. Acceptance Checklist
-- [ ] Starting the page creates instance/chessconfig.db, and the chessconfigs in chessboards.json are options in the dropdown menu.
-- [ ] Restarting the server doesn't duplicate chessconfig options.
-- [ ] Only ChessConfig's Model class exists inside the database.
-- [ ] Everything works
-- [ ] No red errors in DevTools 
+- [ ] No .scalars() except for highest_id.
+- [ ] Database functions exactly as well as it did previously.
+- [ ] App.py works with SQLite database and not JSON-based implentation
 
 ## 5. Audit Protocol
 - Inspect the generated code line by line with `git diff --staged` before committing.
