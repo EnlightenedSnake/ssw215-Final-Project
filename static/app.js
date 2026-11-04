@@ -181,7 +181,7 @@ dropdownContainer.addEventListener("click", (event) => {
             kingdependBtns[0].parentElement.style.visibility = "visible";
         } else {
             clearBoard();
-            fetch("/api/pastchessboards")
+            fetch("/api/chessboards")
                 .then(async response => {
                     if(!response.ok) throw new Error("Unable to load chess configurations");
                     return response.json();

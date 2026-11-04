@@ -24,16 +24,11 @@
 - The create-chessconfig route MUST accept POST only, at the path /api/chessboards.
 - The route MUST append the new chessboard and AI response to chessboards.json before it returns.
 - The new chessconfig's id MUST be one higher than the largest id already in the file.
-
 - All chessconfig data MUST live in a SQLite database managed by Flask-SQLAlchemy. app.py MUST NOT read or write chessboards.json at runtime, except when seeding an empty database.
-- The Chessconfig model MUST declare id as the primary key, chesspositions as db.String(120) with nullable=False and unique=True, and likes as db.Integer with default=0.
+- The Chessconfig model MUST declare id as the primary key with default=1, chesspositions as db.JSON with nullable=False, and airesponse as db.Text and nullable=False.
 - The database MUST be created by db.create_all() inside an app.app_context() block when the server starts.
-- init_seed_data() MUST insert the projects from projects_seed.json only when the projects table is empty, so restarting the server never duplicates rows.
+- init_seed_data() MUST insert the chessconfig from chessboards.json only when the chessconfig table is empty, so restarting the server never duplicates rows.
 - Any commit the database refuses MUST be followed by db.session.rollback(), and the route MUST return 400 with a JSON error rather than crashing.
-- There MUST be an Author model with id as the primary key and name as db.String(80) with nullable=False.
-- Project MUST have an author_id column that is a db.ForeignKey referencing the authors table, and MUST NOT allow a project without an author.
-- Author MUST declare a db.relationship to Project with backref="author", so that a project can reach its author as project.author.
-- init_seed_data() MUST create one author and attach every seeded project to it.
 
 ## 3. UI Content & Interface Contract
 - The page's orientation, sizes, and styling MUST remain untouched.
@@ -47,16 +42,16 @@
 - Clicking the button with classname "askaibtn" MUST POST {"chesspositions":...,"airesponse":""} to /api/chessboards, MUST put the airesponse into the "airesponsetxt" div, MUST hide the chess pieces grid and "kingdependbtn-container" div, and MUST create a new dropdown option for the new chessconfig in the dropdown menu without a page reload. 
 - A successful create MUST return the new chessconfig as JSON with status code 201
 - Clicking on one of the pastchessboard dropdown buttons MUST use the chesspositions key data to place the chess pieces to the exact chess squares they are supposed to go and MUST put the airesponse data into the div with classname "airesponsetxt" and MUST hide the chess pieces grid and "kingdependbtn-container" div.
+- The page MUST still be rendered by Jinja from templates/index.html, with the chessconfig list coming from a database query.
+- GET /api/chessboards MUST return every chessconfig as a JSON array with status code 200, built from each chessconfig's to_dict() method.
+- Adding a chessconfig MUST both work exactly as it did previously, writing to the database instead of to a file.
 
 ## 4. Acceptance Checklist
-- [X] Chessboard UI remains unchanged from how it is currently.
-- [X] Clicking on a chess piece allows user to click a chess square and it appears.
-- [X] Middle clicking a placed chess piece removes it, while right clicking it selects the chess piece to place another one.
-- [X] The buttons inside the "kingdependentbtns-container" div are disabled unless both colored kings are on the board.
-- [X] Only one king of a color is allowed to be placed on the board, with the king piece being moved to the clicked chess square if attempted.
-- [X] The button with classname "askaibtn" only works when either the button with classname "blacksmovebtn" or "whitesmovebtn" has been clicked.
-- [X] Clicking the "askaibtn" creates a new chessconfig which is appended to the JSON database and returns a 201 status code when successful.
-- [X] The DevTools Console shows no red errors.
+- [ ] Starting the page creates instance/chessconfig.db, and the chessconfigs in chessboards.json are options in the dropdown menu.
+- [ ] Restarting the server doesn't duplicate chessconfig options.
+- [ ] Only ChessConfig's Model class exists inside the database.
+- [ ] Everything works
+- [ ] No red errors in DevTools 
 
 ## 5. Audit Protocol
 - Inspect the generated code line by line with `git diff --staged` before committing.

@@ -2,38 +2,96 @@ import json
 from pathlib import Path
 
 from flask import Flask, jsonify, render_template, request
+from flask_sqlalchemy import SQLAlchemy
 
 
 app = Flask(__name__)
+app.config["SQLALCHEMY_DATABASE_URI"] = "sqlite:///chessconfig.db"
+app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
+db = SQLAlchemy(app)
 
 DATABASE_PATH = Path(__file__).resolve().parent / "chessboards.json"
 
 
-def load_chessboards():
-    if not DATABASE_PATH.exists():
-        return []
-    if DATABASE_PATH.stat().st_size == 0:
-        return []
+class ChessConfig(db.Model):
+    id = db.Column(db.Integer, primary_key=True, default=1)
+    chesspositions = db.Column(db.JSON, nullable=False)
+    airesponse = db.Column(db.Text, nullable=False)
+
+    def to_dict(self):
+        return {
+            "id": self.id,
+            "chesspositions": self.chesspositions,
+            "airesponse": self.airesponse,
+        }
+
+
+projects_db = []
+
+
+def refresh_projects_db():
+    projects_db.clear()
+    projects_db.extend(
+        chessconfig.to_dict()
+        for chessconfig in db.session.execute(
+            db.select(ChessConfig).order_by(ChessConfig.id)
+        ).scalars()
+    )
+
+
+def init_seed_data():
+    if db.session.execute(db.select(ChessConfig)).first() is not None:
+        return
+
+    if not DATABASE_PATH.exists() or DATABASE_PATH.stat().st_size == 0:
+        return
+
     with DATABASE_PATH.open("r", encoding="utf-8") as database:
-        return json.load(database)
+        seed_data = json.load(database)
 
-
-def save_chessboards(chessboards):
-    with DATABASE_PATH.open("w", encoding="utf-8") as database:
-        json.dump(chessboards, database, indent=2)
-
-
-projects_db = load_chessboards()
+    for chessconfig_data in seed_data:
+        db.session.add(
+            ChessConfig(
+                id=chessconfig_data["id"],
+                chesspositions=chessconfig_data["chesspositions"],
+                airesponse=chessconfig_data.get("airesponse", ""),
+            )
+        )
+    try:
+        db.session.commit()
+    except Exception:
+        db.session.rollback()
 
 
 @app.route("/")
 def index():
-    return render_template("index.html", projects_db=projects_db)
+    chessconfigs = db.session.execute(
+        db.select(ChessConfig).order_by(ChessConfig.id)
+    ).scalars()
+    return render_template(
+        "index.html",
+        projects_db=[chessconfig.to_dict() for chessconfig in chessconfigs],
+    )
 
 
 @app.route("/api/pastchessboards")
 def pastchessboards():
-    return jsonify(projects_db)
+    return jsonify([
+        chessconfig.to_dict()
+        for chessconfig in db.session.execute(
+            db.select(ChessConfig).order_by(ChessConfig.id)
+        ).scalars()
+    ])
+
+
+@app.route("/api/chessboards", methods=["GET"])
+def get_chessboards():
+    return jsonify([
+        chessconfig.to_dict()
+        for chessconfig in db.session.execute(
+            db.select(ChessConfig).order_by(ChessConfig.id)
+        ).scalars()
+    ]), 200
 
 
 @app.route("/api/chessboards", methods=["POST"])
@@ -52,15 +110,30 @@ def create_chessconfig():
     ):
         return jsonify({"error": "Invalid chess configuration"}), 400
 
-    next_id = max((project["id"] for project in projects_db), default=0) + 1
-    new_chessconfig = {
-        "id": next_id,
-        "chesspositions": chesspositions,
-        "airesponse": "",
-    }
-    projects_db.append(new_chessconfig)
-    save_chessboards(projects_db)
-    return jsonify(new_chessconfig), 201
+    highest_id = db.session.execute(
+        db.select(db.func.max(ChessConfig.id))
+    ).scalar()
+    next_id = (highest_id or 0) + 1
+    chessconfig = ChessConfig(
+        id=next_id,
+        chesspositions=chesspositions,
+        airesponse="",
+    )
+    db.session.add(chessconfig)
+    try:
+        db.session.commit()
+    except Exception:
+        db.session.rollback()
+        return jsonify({"error": "Unable to create chess configuration"}), 400
+
+    refresh_projects_db()
+    return jsonify(chessconfig.to_dict()), 201
+
+
+with app.app_context():
+    db.create_all()
+    init_seed_data()
+    refresh_projects_db()
 
 
 if __name__ == "__main__":
