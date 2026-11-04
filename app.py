@@ -29,18 +29,19 @@ class ChessConfig(db.Model):
 projects_db = []
 
 
-def refresh_projects_db():
-    projects_db.clear()
-    projects_db.extend(
+def all_chessconfigs():
+    global projects_db
+    projects_db = [
         chessconfig.to_dict()
-        for chessconfig in db.session.execute(
-            db.select(ChessConfig).order_by(ChessConfig.id)
-        ).scalars()
-    )
+        for chessconfig in db.session.query(ChessConfig)
+        .order_by(ChessConfig.id)
+        .all()
+    ]
+    return projects_db
 
 
 def init_seed_data():
-    if db.session.execute(db.select(ChessConfig)).first() is not None:
+    if db.session.query(ChessConfig).first() is not None:
         return
 
     if not DATABASE_PATH.exists() or DATABASE_PATH.stat().st_size == 0:
@@ -65,33 +66,20 @@ def init_seed_data():
 
 @app.route("/")
 def index():
-    chessconfigs = db.session.execute(
-        db.select(ChessConfig).order_by(ChessConfig.id)
-    ).scalars()
     return render_template(
         "index.html",
-        projects_db=[chessconfig.to_dict() for chessconfig in chessconfigs],
+        projects_db=all_chessconfigs(),
     )
 
 
 @app.route("/api/pastchessboards")
 def pastchessboards():
-    return jsonify([
-        chessconfig.to_dict()
-        for chessconfig in db.session.execute(
-            db.select(ChessConfig).order_by(ChessConfig.id)
-        ).scalars()
-    ])
+    return jsonify(all_chessconfigs())
 
 
 @app.route("/api/chessboards", methods=["GET"])
 def get_chessboards():
-    return jsonify([
-        chessconfig.to_dict()
-        for chessconfig in db.session.execute(
-            db.select(ChessConfig).order_by(ChessConfig.id)
-        ).scalars()
-    ]), 200
+    return jsonify(all_chessconfigs()), 200
 
 
 @app.route("/api/chessboards", methods=["POST"])
@@ -126,14 +114,13 @@ def create_chessconfig():
         db.session.rollback()
         return jsonify({"error": "Unable to create chess configuration"}), 400
 
-    refresh_projects_db()
+    all_chessconfigs()
     return jsonify(chessconfig.to_dict()), 201
 
 
 with app.app_context():
     db.create_all()
     init_seed_data()
-    refresh_projects_db()
 
 
 if __name__ == "__main__":

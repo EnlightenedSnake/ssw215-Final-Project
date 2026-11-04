@@ -48,9 +48,9 @@
 - Adding a chessconfig MUST both work exactly as it did previously, writing to the database instead of to a file.
 
 ## 4. Acceptance Checklist
-- [ ] No .scalars() except for highest_id.
-- [ ] Database functions exactly as well as it did previously.
-- [ ] App.py works with SQLite database and not JSON-based implentation
+- [X] No .scalars() except for highest_id.
+- [X] Database functions exactly as well as it did previously.
+- [X] App.py works with SQLite database and not JSON-based implentation
 
 ## 5. Audit Protocol
 - Inspect the generated code line by line with `git diff --staged` before committing.
