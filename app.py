@@ -72,11 +72,6 @@ def index():
     )
 
 
-@app.route("/api/pastchessboards")
-def pastchessboards():
-    return jsonify(all_chessconfigs())
-
-
 @app.route("/api/chessboards", methods=["GET"])
 def get_chessboards():
     return jsonify(all_chessconfigs()), 200
