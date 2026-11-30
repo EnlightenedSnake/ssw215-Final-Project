@@ -30,6 +30,10 @@
 - init_seed_data() MUST insert the chessconfig from chessboards.json only when the chessconfig table is empty, so restarting the server never duplicates rows.
 - Any commit the database refuses MUST be followed by db.session.rollback(), and the route MUST return 400 with a JSON error rather than crashing.
 - there MUST NOT be a refresh_projects_db() function, instead there MUST be a all_chessconfigs() def function to centralize collection queries 
+- All instances of .style.visibility or .style.pointerEvents in app.js MUST to be replaced with toggling a CSS class.
+- request.get_json(silent=True) MUST be used to return a 400 JSON error instead of an HTML error page.
+- the items instead the 12 chesspoisitions lists MUST be valiadted to be a valid square ID("a1"-"h8")
+- @app.errorhhandler(404) and @app.errorhandler(500) MUST be implemented and used correctly
 
 ## 3. UI Content & Interface Contract
 - The page's orientation, sizes, and styling MUST remain untouched.
@@ -46,6 +50,7 @@
 - The page MUST still be rendered by Jinja from templates/index.html, with the chessconfig list coming from a database query.
 - GET /api/chessboards MUST return every chessconfig as a JSON array with status code 200, built from each chessconfig's to_dict() method.
 - Adding a chessconfig MUST both work exactly as it did previously, writing to the database instead of to a file.
+- There must be a visible error message in the UI if a fetch() request fails.
 
 ## 4. Acceptance Checklist
 - [X] No .scalars() except for highest_id.

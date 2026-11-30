@@ -77,10 +77,10 @@ function clearBoard(){
     aiTxt.innerText = "";
 }
 function viewOnlyScreen(){
-    chessBoardGrid.style.pointerEvents = "none";
-    chessPiecesGrid.style.visibility = "hidden";
-    dropdownContainer.style.visibility = "hidden";
-    kingdependBtns[0].parentElement.style.visibility = "hidden";
+    chessBoardGrid.classList.add("view-only");
+    chessPiecesGrid.classList.add("is-hidden");
+    dropdownContainer.classList.remove("is-open");
+    kingdependBtns[0].parentElement.classList.add("is-hidden");
 }
 
 chessBoardGrid.addEventListener("click", (event) => {
@@ -127,11 +127,7 @@ chessPiecesGrid.addEventListener("click", (event) => {
 });
 
 dropdownBtn.onclick = () => {
-    if(dropdownContainer.style.visibility == "hidden"){
-        dropdownContainer.style.visibility = "visible";
-    } else {
-        dropdownContainer.style.visibility = "hidden";
-    }
+    dropdownContainer.classList.toggle("is-open");
 }
 
 kingdependBtns[0].onclick = () => {
@@ -154,6 +150,7 @@ kingdependBtns[0].onclick = () => {
             aiTxt.innerText = result.airesponse;
             viewOnlyScreen();
         }).catch(error => {
+            aiTxt.innerText = "Unable to create chess configuration. Please try again.";
             console.error(error);
         });
         selectedColor.classList.toggle('selected', false);
@@ -174,11 +171,11 @@ dropdownContainer.addEventListener("click", (event) => {
     if(button){
         if(!button.dataset.chessconfigId){
             clearBoard();
-            chessBoardGrid.style.pointerEvents = "auto";
-            chessPiecesGrid.style.visibility = "visible";
-            dropdownContainer.style.visibility = "hidden";
+            chessBoardGrid.classList.remove("view-only");
+            chessPiecesGrid.classList.remove("is-hidden");
+            dropdownContainer.classList.remove("is-open");
             checkTwoKings();
-            kingdependBtns[0].parentElement.style.visibility = "visible";
+            kingdependBtns[0].parentElement.classList.remove("is-hidden");
         } else {
             clearBoard();
             fetch("/api/chessboards")
@@ -205,6 +202,7 @@ dropdownContainer.addEventListener("click", (event) => {
                     viewOnlyScreen();
                 })
                 .catch(error => {
+                    aiTxt.innerText = "Unable to load chess configuration. Please try again.";
                     console.error(error);
                 });
         }

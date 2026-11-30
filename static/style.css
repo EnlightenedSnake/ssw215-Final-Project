@@ -148,6 +148,15 @@
     background-color: white;
     overflow-x: hidden;
   }
+  .dropdown-container.is-open {
+    visibility: visible;
+  }
+  .is-hidden {
+    visibility: hidden;
+  }
+  .view-only {
+    pointer-events: none;
+  }
   .pastchessboards {
   	font-size: clamp(.1rem,0.1rem + 1.5vw ,1rem);
   	position: relative;

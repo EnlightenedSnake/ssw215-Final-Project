@@ -79,7 +79,7 @@ def get_chessboards():
 
 @app.route("/api/chessboards", methods=["POST"])
 def create_chessconfig():
-    data = request.get_json()
+    data = request.get_json(silent=True)
     if not isinstance(data, dict):
         return jsonify({"error": "Invalid request"}), 400
 
@@ -92,13 +92,17 @@ def create_chessconfig():
         or not isinstance(airesponse, str)
     ):
         return jsonify({"error": "Invalid chess configuration"}), 400
+    valid_square_ids = {
+        f"{file}{rank}" for file in "abcdefgh" for rank in "12345678"
+    }
+    if not all(
+        isinstance(square_id, str) and square_id in valid_square_ids
+        for position in chesspositions
+        for square_id in position
+    ):
+        return jsonify({"error": "Invalid chess configuration"}), 400
 
-    highest_id = db.session.execute(
-        db.select(db.func.max(ChessConfig.id))
-    ).scalar()
-    next_id = (highest_id or 0) + 1
     chessconfig = ChessConfig(
-        id=next_id,
         chesspositions=chesspositions,
         airesponse="",
     )
@@ -111,6 +115,16 @@ def create_chessconfig():
 
     all_chessconfigs()
     return jsonify(chessconfig.to_dict()), 201
+
+
+@app.errorhandler(404)
+def handle_not_found(error):
+    return jsonify({"error": "Not found"}), 404
+
+
+@app.errorhandler(500)
+def handle_internal_server_error(error):
+    return jsonify({"error": "Internal server error"}), 500
 
 
 with app.app_context():
