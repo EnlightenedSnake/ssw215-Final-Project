@@ -14,7 +14,7 @@ DATABASE_PATH = Path(__file__).resolve().parent / "chessboards.json"
 
 
 class ChessConfig(db.Model):
-    id = db.Column(db.Integer, primary_key=True, default=1)
+    id = db.Column(db.Integer, primary_key=True)
     chesspositions = db.Column(db.JSON, nullable=False)
     airesponse = db.Column(db.Text, nullable=False)
 
