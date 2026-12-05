@@ -1,8 +1,8 @@
 import os
-from typing import Iterable
+from typing import Iterable, Literal
 
 from dotenv import load_dotenv
-from pydantic import BaseModel
+from pydantic import create_model
 from openai import (
     APIConnectionError,
     APITimeoutError,
@@ -12,12 +12,6 @@ from openai import (
 
 
 load_dotenv()
-
-
-class ChessMoveResponse(BaseModel):
-    piece_to_move: str
-    position_moved_to: str
-    explaination: str
 
 
 class AIServiceError(Exception):
@@ -53,6 +47,15 @@ def generate_ai_move(chesspositions: Iterable[Iterable[str]]) -> str:
         raise AIUnavailableError("The AI provider is not configured.")
 
     pieces = [piece for position in chesspositions for piece in position]
+    valid_squares = {f"{file}{rank}" for file in "abcdefgh" for rank in "12345678"}
+    piece_type = Literal.__getitem__(tuple(pieces))
+    square_type = Literal.__getitem__(tuple(sorted(valid_squares)))
+    chess_move_response = create_model(
+        "ChessMoveResponse",
+        piece_to_move=(piece_type, ...),
+        position_moved_to=(square_type, ...),
+        explaination=(str, ...),
+    )
     prompt = (
         "Choose the best chess move for the position. "
         "A move must use one existing piece and move it to a valid a1-h8 square. "
@@ -74,7 +77,7 @@ def generate_ai_move(chesspositions: Iterable[Iterable[str]]) -> str:
                 },
                 {"role": "user", "content": prompt},
             ],
-            response_format=ChessMoveResponse,
+            response_format=chess_move_response,
             temperature=0.1,
         )
     except APITimeoutError as error:
@@ -91,15 +94,8 @@ def generate_ai_move(chesspositions: Iterable[Iterable[str]]) -> str:
         raise AIRefusalError("The AI provider refused the request.")
 
     result = getattr(message, "parsed", None)
-    if not isinstance(result, ChessMoveResponse):
+    if not isinstance(result, chess_move_response):
         raise AIMalformedResponseError("The AI provider returned malformed text.")
-
-    if result.piece_to_move not in pieces:
-        raise AIMalformedResponseError("The AI response did not use an existing piece.")
-
-    valid_squares = {f"{file}{rank}" for file in "abcdefgh" for rank in "12345678"}
-    if result.position_moved_to not in valid_squares:
-        raise AIMalformedResponseError("The AI response contained an invalid destination.")
 
     return (
         f"Move {result.piece_to_move} to {result.position_moved_to}. "
