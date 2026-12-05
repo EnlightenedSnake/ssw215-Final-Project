@@ -72,8 +72,8 @@
 ## 4. Acceptance Checklist
 - [X] Clicking the askaibtn causes the aireponsetxt textbox to say "Ai is thinking..." and then be replaced with the generated ai response.
 - [X] Clicking the askaibtn creates an ai response describing which piece should be moved, where it should be moved, and why that move is the best.
-- [ ] The Pydantic model restricts the AI's response so that the piece_to_move feild can contain only pieces inside the chesspositions list.
-- [ ] The AI's prompt maximizes the chance that the output will be a legal move.
+- [X] The Pydantic model restricts the AI's response so that the piece_to_move feild can contain only pieces inside the chesspositions list.
+- [X] The AI's prompt maximizes the chance that the output will be a legal move.
 - [X] The OpenAI API Key is not pasted in any file that Git tracks.
 - [X] Past code that was meant to subsitute for the non existant ai response is deleted.
 

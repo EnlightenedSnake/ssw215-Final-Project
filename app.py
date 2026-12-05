@@ -90,10 +90,13 @@ def create_chessconfig():
     data = request.get_json(silent=True)
     if not isinstance(data, dict):
         return jsonify({"error": "Invalid request"}), 400
-    if set(data) != {"chesspositions"}:
+    if set(data) != {"chesspositions", "color"}:
         return jsonify({"error": "Invalid request"}), 400
 
     chesspositions = data.get("chesspositions")
+    color = data.get("color")
+    if color not in ("Black", "White"):
+        return jsonify({"error": "Invalid move color"}), 400
     if (
         not isinstance(chesspositions, list)
         or len(chesspositions) != 12
@@ -110,14 +113,8 @@ def create_chessconfig():
     ):
         return jsonify({"error": "Invalid chess configuration"}), 400
 
-    piece_letters = ["", "N", "B", "R", "Q", "K"]
-    transformed_positions = [
-        [f"{piece_letters[piece_index % 6]}{square_id}" for square_id in position]
-        for piece_index, position in enumerate(chesspositions)
-    ]
-
     try:
-        airesponse = generate_ai_move(transformed_positions)
+        airesponse = generate_ai_move(chesspositions, color)
     except AIRefusalError as error:
         return jsonify({"error": str(error)}), 422
     except AITimeoutError as error:

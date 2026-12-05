@@ -10,6 +10,7 @@ var chessboard = [[],[],[],[],[],[],[],[]],
         chesspieces= [[],[]],
         selectedPiece = "none",
         selectedColor = "none",
+        selectedMoveColor = "",
         kings = new Map([["white-king",[false,null]],["black-king",[false,null]]]);
 
 for(let chessRow = 0; chessRow < 8; ++chessRow){
@@ -139,7 +140,7 @@ kingdependBtns[0].onclick = () => {
         fetch("/api/chessboards", {
             method: "POST",
             headers: {"Content-Type": "application/json"},
-            body: JSON.stringify({chesspositions: chesspositions})
+            body: JSON.stringify({chesspositions: chesspositions, color: selectedMoveColor})
         }).then(async response => {
             const result = await response.json();
             if(!response.ok) throw new Error(result.error || "Unable to create chess configuration");
@@ -164,6 +165,7 @@ for(let numColor = 1; numColor < 3; ++numColor){
         kingdependBtns[numColor].classList.toggle('selected', true);
         kingdependBtns[3-numColor].classList.toggle('selected',false);
         selectedColor = kingdependBtns[numColor];
+        selectedMoveColor = numColor == 1 ? "Black" : "White";
     }
 }
 

@@ -42,13 +42,47 @@ api_key = os.getenv("OPENAI_API_KEY")
 client = OpenAI(api_key=api_key) if api_key else None
 
 
-def generate_ai_move(chesspositions: Iterable[Iterable[str]]) -> str:
+def generate_ai_move(chesspositions: Iterable[Iterable[str]], color: str) -> str:
     if client is None:
         raise AIUnavailableError("The AI provider is not configured.")
 
-    pieces = [piece for position in chesspositions for piece in position]
+    piece_types = ["Pawn", "Knight", "Bishop", "Rook", "Queen", "King"]
+    piece_letters = ["P", "N", "B", "R", "Q", "K"]
+    pieces = []
+    piece_descriptions = []
+    for index, position in enumerate(chesspositions):
+        if index < 6:
+            piece_color = "White"
+        else:
+            piece_color = "Black"
+        piece_type = piece_types[index % 6]
+        for square in position:
+            shorthand = f"{piece_letters[index % 6]}{square}"
+            pieces.append(shorthand)
+            piece_descriptions.append(
+                f"{piece_color} {piece_type} on {square}"
+            )
+
+    if not pieces:
+        raise AIMalformedResponseError("The chess position does not contain any pieces.")
+
+    own_pieces = [
+        description
+        for description in piece_descriptions
+        if description.startswith(color)
+    ]
+    own_shorthands = [
+        pieces[index]
+        for index, description in enumerate(piece_descriptions)
+        if description.startswith(color)
+    ]
+    if not own_pieces:
+        raise AIMalformedResponseError(
+            f"The chess position does not contain a {color.lower()} piece."
+        )
+
     valid_squares = {f"{file}{rank}" for file in "abcdefgh" for rank in "12345678"}
-    piece_type = Literal.__getitem__(tuple(pieces))
+    piece_type = Literal.__getitem__(tuple(own_shorthands))
     square_type = Literal.__getitem__(tuple(sorted(valid_squares)))
     chess_move_response = create_model(
         "ChessMoveResponse",
@@ -57,11 +91,17 @@ def generate_ai_move(chesspositions: Iterable[Iterable[str]]) -> str:
         explaination=(str, ...),
     )
     prompt = (
-        "Choose the best chess move for the position. "
-        "A move must use one existing piece and move it to a valid a1-h8 square. "
-        "The board is represented by piece shorthand; for example, Kg4 means a king on g4 "
-        "and the 12 lists contain white pieces first, then black pieces. "
-        f"Existing pieces: {', '.join(pieces)}"
+        f"It is {color}'s move. Choose the strongest legal move for {color} only. "
+        "Return a piece to move from the existing pieces of that color, and return a legal "
+        "destination square in a1-h8. Apply normal chess movement, cannot-move-through rules, "
+        "pawn direction and promotion constraints, castling constraints, and captures. "
+        "Never make a move that leaves your own king in check. If your king is "
+        "currently in check, the move must legally resolve that check. Consider "
+        "captures when they improve the position, but do not choose a capture "
+        "solely because it is available. Do not choose a piece from the opposing "
+        "color or a destination occupied by the same color. "
+        "Position format: [Color] [Piece Type] on [Chess square]. "
+        f"Pieces: {', '.join(piece_descriptions)}."
     )
 
     try:
@@ -71,8 +111,10 @@ def generate_ai_move(chesspositions: Iterable[Iterable[str]]) -> str:
                 {
                     "role": "system",
                     "content": (
-                        "You are a concise chess move analyst. Return the strongest legal "
-                        "move supported by the supplied position."
+                        "Act as a careful chess analyst. Evaluate the full position for the specified "
+                        "side to move. Consider checks, captures, threats, king safety, and material "
+                        "before choosing a move. Recommend only a move you believe is legal, and "
+                        "briefly explain the main reason it is preferable."
                     ),
                 },
                 {"role": "user", "content": prompt},
