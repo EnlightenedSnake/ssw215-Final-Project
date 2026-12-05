@@ -65,11 +65,15 @@
 - A successful chessconfig creation MUST return the generated ai response as JSON with status code 201, and the returned ai response MUST be automatically placed inside the airesponsetxt textbox.
 - If the model refuses the request, the route MUST return 422. If the provider cannot be reached, the route MUST return 503. 
 - If the Ai service times out, rate-limits, or returns malformed text, the route MUST return an appropiate HTTP error code and clear error message. 
+- POST /api/chessboards MUST also include a color feild with either "Black" or "White" depending on which colors move button the user chose.
+- The Ai MUST incorporate which colors move it is in it's decision making.
+- The list of pieces in the prompt to the AI MUST include which color the piece is, and the format of the pieces when presented in the prompt should be in this model; "[Color] [Piece Type] on [Chess square]" to maximize accuracy.
 
 ## 4. Acceptance Checklist
 - [X] Clicking the askaibtn causes the aireponsetxt textbox to say "Ai is thinking..." and then be replaced with the generated ai response.
-- [ ] Clicking the askaibtn creates an ai response describing which piece should be moved, where it should be moved, and why that move is the best.
+- [X] Clicking the askaibtn creates an ai response describing which piece should be moved, where it should be moved, and why that move is the best.
 - [ ] The Pydantic model restricts the AI's response so that the piece_to_move feild can contain only pieces inside the chesspositions list.
+- [ ] The AI's prompt maximizes the chance that the output will be a legal move.
 - [X] The OpenAI API Key is not pasted in any file that Git tracks.
 - [X] Past code that was meant to subsitute for the non existant ai response is deleted.
 
