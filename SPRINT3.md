@@ -34,6 +34,11 @@
 - request.get_json(silent=True) MUST be used to return a 400 JSON error instead of an HTML error page.
 - the items instead the 12 chesspoisitions lists MUST be valiadted to be a valid square ID("a1"-"h8")
 - @app.errorhhandler(404) and @app.errorhandler(500) MUST be implemented and used correctly
+- The API key MUST be read from the environment with os.getenv("OPENAI_API_KEY"). It MUST NOT appear in any file that Git tracks.
+- All contact with the AI provider MUST live in a new file, ai_service.py, beside app.py. app.py MUST NOT import the openai package.
+- The OpenAI client MUST be created once, when ai_service.py is first imported, and reused — not created inside a route or on every request.
+- The extraction MUST use a Pydantic model as the response format, so that the provider enforces the shape of the answer. The code MUST NOT inspect the model's reply with split(), a regular expression, or json.loads().
+- The request MUST use temperature 0.1 or lower.
 
 ## 3. UI Content & Interface Contract
 - The page's orientation, sizes, and styling MUST remain untouched.
@@ -51,11 +56,20 @@
 - GET /api/chessboards MUST return every chessconfig as a JSON array with status code 200, built from each chessconfig's to_dict() method.
 - Adding a chessconfig MUST both work exactly as it did previously, writing to the database instead of to a file.
 - There must be a visible error message in the UI if a fetch() request fails.
+- POST /api/chessboards MUST accept a JSON body containing {"chesspositions":...} only.
+- Chesspositions MUST be transformed to include what piece is on the chess square using shorthand notiation(i.e "Kg4" for King on g4) 
+- The extraction MUST produce three fields: piece_to_move, a string containing the shorthand notation of one existing piece contained in chesspositions; position_moved_to, the chess square the piece should be moved to; and explaination, one to two sentences explaining why the move provided is the best move in the scenerio.
+- The new ai response MUST be contained in the preexisting airesponse column in the database.
+- While the ai response is being generated the airesponsetxt textbox on the UI MUST say "Ai is thinking...".
+- A successful chessconfig creation MUST return the generated ai response as JSON with status code 201, and the returned ai response MUST be automatically placed inside the airesponsetxt textbox.
+- If the model refuses the request, the route MUST return 422. If the provider cannot be reached, the route MUST return 503. 
+- If the Ai service times out, rate-limits, or returns malformed text, the route MUST return an appropiate HTTP error code and clear error message. 
 
 ## 4. Acceptance Checklist
-- [X] No .scalars() except for highest_id.
-- [X] Database functions exactly as well as it did previously.
-- [X] App.py works with SQLite database and not JSON-based implentation
+- [ ] Clicking the askaibtn causes the aireponsetxt textbox to say "Ai is thinking..." and then be replaced with the generated ai response.
+- [ ] Clicking the askaibtn creates an ai response describing which piece should be moved, where it should be moved, and why that move is the best.
+- [ ] The OpenAI API Key is not pasted in any file that Git tracks.
+- [ ] Past code that was meant to subsitute for the non existant ai response is deleted.
 
 ## 5. Audit Protocol
 - Inspect the generated code line by line with `git diff --staged` before committing.
