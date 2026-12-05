@@ -39,6 +39,7 @@
 - The OpenAI client MUST be created once, when ai_service.py is first imported, and reused — not created inside a route or on every request.
 - The extraction MUST use a Pydantic model as the response format, so that the provider enforces the shape of the answer. The code MUST NOT inspect the model's reply with split(), a regular expression, or json.loads().
 - The request MUST use temperature 0.1 or lower.
+- The Pydantic model MUST restrict the piece_to_move feild to only pieces inside the chesspositions list.
 
 ## 3. UI Content & Interface Contract
 - The page's orientation, sizes, and styling MUST remain untouched.
@@ -66,10 +67,11 @@
 - If the Ai service times out, rate-limits, or returns malformed text, the route MUST return an appropiate HTTP error code and clear error message. 
 
 ## 4. Acceptance Checklist
-- [ ] Clicking the askaibtn causes the aireponsetxt textbox to say "Ai is thinking..." and then be replaced with the generated ai response.
+- [X] Clicking the askaibtn causes the aireponsetxt textbox to say "Ai is thinking..." and then be replaced with the generated ai response.
 - [ ] Clicking the askaibtn creates an ai response describing which piece should be moved, where it should be moved, and why that move is the best.
-- [ ] The OpenAI API Key is not pasted in any file that Git tracks.
-- [ ] Past code that was meant to subsitute for the non existant ai response is deleted.
+- [ ] The Pydantic model restricts the AI's response so that the piece_to_move feild can contain only pieces inside the chesspositions list.
+- [X] The OpenAI API Key is not pasted in any file that Git tracks.
+- [X] Past code that was meant to subsitute for the non existant ai response is deleted.
 
 ## 5. Audit Protocol
 - Inspect the generated code line by line with `git diff --staged` before committing.
