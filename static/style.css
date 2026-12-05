@@ -200,7 +200,7 @@
   }
   .airesponsetxt {
   	position: relative;
-    font-size: clamp(.3rem,0.3rem + 1.5vw ,1rem); /*Fix when have some data from text responses*/
+    font-size: clamp(.3rem,0.3rem + 1.5vw, 1.5rem); 
   	width: 30vw;
     height: 40vh;
     left: 1.5vw;
