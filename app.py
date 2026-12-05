@@ -4,6 +4,15 @@ from pathlib import Path
 from flask import Flask, jsonify, render_template, request
 from flask_sqlalchemy import SQLAlchemy
 
+from ai_service import (
+    AIRefusalError,
+    AIRateLimitError,
+    AIMalformedResponseError,
+    AITimeoutError,
+    AIUnavailableError,
+    generate_ai_move,
+)
+
 
 app = Flask(__name__)
 app.config["SQLALCHEMY_DATABASE_URI"] = "sqlite:///chessconfig.db"
@@ -81,14 +90,14 @@ def create_chessconfig():
     data = request.get_json(silent=True)
     if not isinstance(data, dict):
         return jsonify({"error": "Invalid request"}), 400
+    if set(data) != {"chesspositions"}:
+        return jsonify({"error": "Invalid request"}), 400
 
     chesspositions = data.get("chesspositions")
-    airesponse = data.get("airesponse")
     if (
         not isinstance(chesspositions, list)
         or len(chesspositions) != 12
         or not all(isinstance(position, list) for position in chesspositions)
-        or not isinstance(airesponse, str)
     ):
         return jsonify({"error": "Invalid chess configuration"}), 400
     valid_square_ids = {
@@ -101,9 +110,28 @@ def create_chessconfig():
     ):
         return jsonify({"error": "Invalid chess configuration"}), 400
 
+    piece_letters = ["", "N", "B", "R", "Q", "K"]
+    transformed_positions = [
+        [f"{piece_letters[piece_index % 6]}{square_id}" for square_id in position]
+        for piece_index, position in enumerate(chesspositions)
+    ]
+
+    try:
+        airesponse = generate_ai_move(transformed_positions)
+    except AIRefusalError as error:
+        return jsonify({"error": str(error)}), 422
+    except AITimeoutError as error:
+        return jsonify({"error": str(error)}), 504
+    except AIRateLimitError as error:
+        return jsonify({"error": str(error)}), 429
+    except AIUnavailableError as error:
+        return jsonify({"error": str(error)}), 503
+    except AIMalformedResponseError as error:
+        return jsonify({"error": str(error)}), 502
+
     chessconfig = ChessConfig(
         chesspositions=chesspositions,
-        airesponse="",
+        airesponse=airesponse,
     )
     db.session.add(chessconfig)
     try:

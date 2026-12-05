@@ -135,13 +135,14 @@ kingdependBtns[0].onclick = () => {
         const chesspositions = pieceNames.map(pieceName =>
             chessboard.flat().filter(square => square.classList.contains(pieceName)).map(square => square.id)
         );
+        aiTxt.innerText = "Ai is thinking...";
         fetch("/api/chessboards", {
             method: "POST",
             headers: {"Content-Type": "application/json"},
-            body: JSON.stringify({chesspositions: chesspositions, airesponse: ""})
+            body: JSON.stringify({chesspositions: chesspositions})
         }).then(async response => {
-            if(!response.ok) throw new Error("Unable to create chess configuration");
             const result = await response.json();
+            if(!response.ok) throw new Error(result.error || "Unable to create chess configuration");
             const temp = document.createElement("button");
             temp.className = "pastchessboards";
             temp.dataset.chessconfigId = result.id;
@@ -150,7 +151,7 @@ kingdependBtns[0].onclick = () => {
             aiTxt.innerText = result.airesponse;
             viewOnlyScreen();
         }).catch(error => {
-            aiTxt.innerText = "Unable to create chess configuration. Please try again.";
+            aiTxt.innerText = error.message || "Unable to create chess configuration. Please try again.";
             console.error(error);
         });
         selectedColor.classList.toggle('selected', false);
@@ -188,7 +189,10 @@ dropdownContainer.addEventListener("click", (event) => {
                     if(!project) throw new Error("Chess configuration not found");
                     project.chesspositions.forEach((squares, index) => {
                         squares.forEach(squareId => {
-                            const square = chessboard.flat().find(candidate => candidate.id == squareId);
+                            const chessSquareId = typeof squareId === "string" && squareId.length > 2
+                                ? squareId.slice(-2)
+                                : squareId;
+                            const square = chessboard.flat().find(candidate => candidate.id == chessSquareId);
                             if(square) {
                                 square.classList.replace(square.classList[2], pieceNames[index]);
                                 if(pieceNames[index].slice(-4) == "king") {
