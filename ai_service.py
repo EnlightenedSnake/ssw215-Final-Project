@@ -42,7 +42,7 @@ api_key = os.getenv("OPENAI_API_KEY")
 client = OpenAI(api_key=api_key) if api_key else None
 
 
-def generate_ai_move(chesspositions: Iterable[Iterable[str]], color: str) -> str:
+def generate_ai_move(chesspositions: Iterable[Iterable[str]], color: str, fen: str) -> str:
     if client is None:
         raise AIUnavailableError("The AI provider is not configured.")
 
@@ -96,12 +96,15 @@ def generate_ai_move(chesspositions: Iterable[Iterable[str]], color: str) -> str
         "destination square in a1-h8. Apply normal chess movement, cannot-move-through rules, "
         "pawn direction and promotion constraints, castling constraints, and captures. "
         "Never make a move that leaves your own king in check. If your king is "
-        "currently in check, the move must legally resolve that check. Consider "
-        "captures when they improve the position, but do not choose a capture "
-        "solely because it is available. Do not choose a piece from the opposing "
-        "color or a destination occupied by the same color. "
+        "currently in check, the move must legally resolve that check. Do not "
+        "move a piece into the sight of an opposing piece for no reason other "
+        "than to block a check. Do not choose a piece from the opposing "
+        "color or a destination occupied by the same color. Use the supplied "
+        "FEN as the authoritative board layout and side-to-move; do not reconstruct "
+        "the board from the piece list. Its castling and en-passant fields are '-' "
+        "because no move history is provided; do not assume either right is available. "
         "Position format: [Color] [Piece Type] on [Chess square]. "
-        f"Pieces: {', '.join(piece_descriptions)}."
+        f"FEN: {fen}. Pieces: {', '.join(piece_descriptions)}."
     )
 
     try:

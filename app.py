@@ -49,6 +49,38 @@ def all_chessconfigs():
     return projects_db
 
 
+def build_fen(chesspositions, color):
+    piece_symbols = ["P", "N", "B", "R", "Q", "K", "p", "n", "b", "r", "q", "k"]
+    board = [["" for _ in range(8)] for _ in range(8)]
+
+    for piece_index, squares in enumerate(chesspositions):
+        for square in squares:
+            file_index = ord(square[0]) - ord("a")
+            rank_index = 8 - int(square[1])
+            if board[rank_index][file_index]:
+                raise ValueError("Multiple pieces cannot occupy the same square.")
+            board[rank_index][file_index] = piece_symbols[piece_index]
+
+    fen_ranks = []
+    for rank in board:
+        fen_rank = ""
+        empty_squares = 0
+        for piece in rank:
+            if piece:
+                if empty_squares:
+                    fen_rank += str(empty_squares)
+                    empty_squares = 0
+                fen_rank += piece
+            else:
+                empty_squares += 1
+        if empty_squares:
+            fen_rank += str(empty_squares)
+        fen_ranks.append(fen_rank)
+
+    active_color = "w" if color == "White" else "b"
+    return f"{'/'.join(fen_ranks)} {active_color} - - 0 1"
+
+
 def init_seed_data():
     if db.session.query(ChessConfig).first() is not None:
         return
@@ -114,7 +146,12 @@ def create_chessconfig():
         return jsonify({"error": "Invalid chess configuration"}), 400
 
     try:
-        airesponse = generate_ai_move(chesspositions, color)
+        fen = build_fen(chesspositions, color)
+    except ValueError as error:
+        return jsonify({"error": str(error)}), 400
+
+    try:
+        airesponse = generate_ai_move(chesspositions, color, fen)
     except AIRefusalError as error:
         return jsonify({"error": str(error)}), 422
     except AITimeoutError as error:
