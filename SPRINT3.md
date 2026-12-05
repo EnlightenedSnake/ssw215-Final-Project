@@ -68,6 +68,8 @@
 - POST /api/chessboards MUST also include a color feild with either "Black" or "White" depending on which colors move button the user chose.
 - The Ai MUST incorporate which colors move it is in it's decision making.
 - The list of pieces in the prompt to the AI MUST include which color the piece is, and the format of the pieces when presented in the prompt should be in this model; "[Color] [Piece Type] on [Chess square]" to maximize accuracy.
+- The app.py MUST use the existing chesspositions and color paylod to construct a FEN.
+- The constructed FEN must be passed to the ai_service.py as part of the prompt.
 
 ## 4. Acceptance Checklist
 - [X] Clicking the askaibtn causes the aireponsetxt textbox to say "Ai is thinking..." and then be replaced with the generated ai response.
@@ -76,6 +78,7 @@
 - [X] The AI's prompt maximizes the chance that the output will be a legal move.
 - [X] The OpenAI API Key is not pasted in any file that Git tracks.
 - [X] Past code that was meant to subsitute for the non existant ai response is deleted.
+- [ ] The frontends payload gets turned into a FEN before being sent to the ai_service.py to be used in the prompt. 
 
 ## 5. Audit Protocol
 - Inspect the generated code line by line with `git diff --staged` before committing.
